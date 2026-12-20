@@ -6,7 +6,8 @@ to create code fixes or configuration changes for detected errors.
 
 import logging
 from backend.state.graph_state import GraphState
-from backend.npu.engine import RyzenInferenceEngine
+from backend.config import settings
+from backend.npu.engine import get_shared_engine
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +38,11 @@ def generate_fix(state: GraphState) -> GraphState:
         # Construct fix generation prompt
         prompt = construct_fix_prompt(detected_error, root_cause)
         
-        # Initialize inference engine (uses mock mode by default)
-        engine = RyzenInferenceEngine(use_mock=True)
+        # Reuse shared inference engine (unified backend settings)
+        engine = get_shared_engine(
+            model_path=settings.model_path,
+            use_mock=settings.mock_mode
+        )
         
         # Run inference
         response, npu_stats = engine.run_inference(prompt)
@@ -49,13 +53,23 @@ def generate_fix(state: GraphState) -> GraphState:
         # Update state
         state['suggested_fix'] = suggested_fix
         
-        # Update NPU stats (accumulate with previous stats if available)
+        # Update NPU stats (sum latency across calls; keep utilization honest)
         existing_stats = state.get('npu_stats', {})
         if existing_stats and not existing_stats.get('error'):
-            # Average the stats from both inference calls
+            prev_util = existing_stats.get('utilization_percent')
+            curr_util = npu_stats.get('utilization_percent')
+            if isinstance(prev_util, (int, float)) and isinstance(curr_util, (int, float)):
+                combined_util = (prev_util + curr_util) / 2
+            else:
+                combined_util = None
             state['npu_stats'] = {
-                'latency_ms': (existing_stats.get('latency_ms', 0) + npu_stats['latency_ms']) / 2,
-                'utilization_percent': (existing_stats.get('utilization_percent', 0) + npu_stats['utilization_percent']) / 2
+                'latency_ms': existing_stats.get('latency_ms', 0) + npu_stats['latency_ms'],
+                'utilization_percent': combined_util,
+                'provider': npu_stats.get('provider'),
+                'model_name': npu_stats.get('model_name'),
+                'tokens_per_sec': npu_stats.get('tokens_per_sec'),
+                'ttft_ms': npu_stats.get('ttft_ms'),
+                'simulated': bool(existing_stats.get('simulated') or npu_stats.get('simulated')),
             }
         else:
             state['npu_stats'] = npu_stats

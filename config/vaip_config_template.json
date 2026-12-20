@@ -1,0 +1,27 @@
+{
+  "target": "X1",
+  "ai_analyzer_profiling": "1",
+  "cache_dir": ".vaip_cache",
+  "cache_key": "aegis_8645_model",
+  "compiler": {
+    "optimization_level": 3,
+    "enable_op_fusion": true,
+    "enable_quantization": true
+  },
+  "runtime": {
+    "enable_profiling": true,
+    "profiling_output": "npu_profile.json",
+    "log_level": "INFO"
+  },
+  "quantization": {
+    "activation_type": "QInt8",
+    "weight_type": "QInt8",
+    "per_channel": true,
+    "calibration_method": "MinMax"
+  },
+  "npu": {
+    "device_id": 0,
+    "max_batch_size": 1,
+    "enable_dpu_profiling": true
+  }
+}

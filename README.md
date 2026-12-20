@@ -1,219 +1,85 @@
 # Aegis-8645 DevOps Agent
 
-A Self-Healing DevOps Agent that monitors application logs, detects errors, analyzes root causes, and suggests fixes using local LLM inference on AMD Ryzen AI NPU hardware.
+A local-first DevOps log analyzer and remediation assistant built for hybrid laptop hardware (**AMD Ryzen 5 8645HS + XDNA NPU + NVIDIA RTX 3050 6 GB Laptop GPU**).
 
-## Features
-
-- **Automated Log Monitoring**: Reads and parses log files in plain text and JSON formats
-- **Error Detection**: Identifies HTTP 500 errors, exceptions, and ERROR-level log messages
-- **AI-Powered Analysis**: Uses local LLM inference to determine root causes
-- **Fix Generation**: Automatically generates code fixes in unified diff format
-- **NPU Acceleration**: Leverages AMD Ryzen AI NPU for fast local inference
-- **Real-time Dashboard**: Streamlit-based UI for monitoring and visualization
-- **REST API**: FastAPI backend for integration with existing DevOps pipelines
+Aegis-8645 monitors plain-text/JSON logs, detects errors, runs root-cause analysis and unified-diff fix generation through **LangGraph**, and reports honest hardware telemetry on a **React + Vite** dashboard.
 
 ## Architecture
 
-- **Backend**: FastAPI with LangGraph agent orchestration
-- **Frontend**: Streamlit dashboard for real-time telemetry
-- **Inference**: ONNX Runtime with AMD Ryzen AI NPU (mock mode for development)
-- **Model**: Llama-3-8B (quantized)
+- **API:** FastAPI (`backend/api/main.py`) with Pydantic v2 settings/schemas, allowlisted log ingestion (`examples/`), async thread-pool offloading, and explicit timeouts.
+- **Orchestration:** Two LangGraph workflows:
+  - `backend/agents/workflow.py`: `monitor_logs → analyze_error → generate_fix`
+  - `backend/langgraph/llama_graph.py`: `npu_inference → metrics_monitor`
+- **Pluggable Inference Engine:** `RyzenInferenceEngine` (`backend/npu/engine.py`) backed by `backend/npu/providers/`:
+  1. **`OllamaProvider`** *(default hardware path for RTX 3050 6 GB)* — calls local Ollama `http://localhost:11434/api/chat` with `qwen2.5-coder:3b` (Q4, `num_ctx=4096`), returning real `tokens_per_sec`, `ttft_ms`, and latency.
+  2. **`RyzenGenAIProvider`** *(optional XDNA NPU path)* — uses `onnxruntime_genai` only when importable **and** `MODEL_PATH` contains a valid `genai_config.json`.
+  3. **`MockProvider`** *(explicit only)* — used **only** when `MOCK_MODE=true` or `INFERENCE_PROVIDER=mock`. Mock responses are always labeled `simulated: true`.
+- **Honest Telemetry (`backend/services/telemetry.py`):**
+  - **CPU & RAM:** `psutil`
+  - **GPU (RTX 3050):** `nvidia-smi` utilization % and VRAM used/total (graceful `null` if unavailable)
+  - **NPU (AMD XDNA):** `xrt-smi examine` device/driver status (`npu_detected`, `npu_name`, in-process `npu_active`). Live utilization % is reported as `null` (`"unsupported"`) because `xrt-smi examine` does not expose a utilization counter.
+- **Frontend:** React 19 + Vite 8 + Recharts (`react-frontend/`) displaying active `provider`, `model_name`, `tokens/sec`, TTFT, GPU VRAM/utilization, honest NPU status, and live `/health` mode badge.
 
-## Installation
+## Quick Start
 
-### Prerequisites
+### 1. Prerequisites
+- Python 3.10+
+- Node.js 18+
+- **For real local LLM inference (recommended):** [Ollama](https://ollama.com/) with a Q4 model sized for 6 GB VRAM:
+  ```bash
+  ollama pull qwen2.5-coder:3b
+  ```
+- **Optional (AMD XDNA NPU):** Ryzen AI Software 1.7.0 + `onnxruntime_genai` + a `genai_config.json` model directory.
 
-- Python 3.10 or higher
-- pip package manager
-
-### Setup
-
-1. Clone the repository:
+### 2. Install Dependencies
 ```bash
-git clone <repository-url>
-cd aegis-8645
-```
-
-2. Install dependencies:
-```bash
+# Backend (do NOT overwrite onnxruntime-vitisai inside a Ryzen AI Conda env)
 pip install -r requirements.txt
+
+# Frontend
+cd react-frontend && npm install && cd ..
 ```
 
-3. Configure environment variables:
-```bash
-cp .env.example .env
-# Edit .env with your settings
+### 3. Configure `.env`
+Copy `.env.example` to `.env` and adjust as needed:
+```env
+INFERENCE_PROVIDER=auto      # auto | ollama | ryzen_genai | mock
+MOCK_MODE=false
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=qwen2.5-coder:3b
+OLLAMA_NUM_CTX=4096
+ALLOWED_LOG_DIRS=["examples"]
 ```
 
-## Usage
-
-### Running the Backend API
-
-Start the FastAPI server:
-
-```bash
-python -m uvicorn backend.api.main:app --host 0.0.0.0 --port 8000
+### 4. Run Backend & Frontend
+On Windows:
+```cmd
+start_backend.bat   # http://localhost:8000 (docs: /docs)
+start_frontend.bat  # http://localhost:5173
 ```
+*(Or `start_all.bat` / `./start_all.sh`.)*
 
-Or use the Python script directly:
+## Key Endpoints
 
-```bash
-python backend/api/main.py
-```
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/health` | Active `provider`, `model_name`, `mode`, `simulated`, `npu_available` |
+| `GET` | `/stats` | Cached CPU, RAM, RTX GPU (`nvidia-smi`), and honest NPU (`xrt-smi`) telemetry |
+| `POST` | `/ask` | Chat/log analysis via LangGraph; returns `provider`, `model_name`, `tokens_per_sec`, `ttft_ms`, `simulated` |
+| `POST` | `/llama-inference` | JSON-body LangGraph inference (`{"message": "...", "max_length": 512}`) |
+| `POST` | `/start-monitoring` | Runs log-remediation workflow on a file inside `ALLOWED_LOG_DIRS` (`403` traversal, `404` missing) |
 
-The API will be available at `http://localhost:8000`
-
-API Documentation: `http://localhost:8000/docs`
-
-### Running the Dashboard
-
-Start the Streamlit dashboard:
-
-```bash
-streamlit run frontend/dashboard.py
-```
-
-The dashboard will open in your browser at `http://localhost:8501`
-
-### Using the API
-
-**Start Monitoring Endpoint:**
+## Testing
 
 ```bash
-curl -X POST http://localhost:8000/start-monitoring \
-  -H "Content-Type: application/json" \
-  -d '{"log_path": "examples/sample_error.log"}'
+# Deterministic CI smoke suite (mocks xrt-smi, nvidia-smi, and Ollama)
+pytest tests/test_api_smoke.py -v
+
+# Frontend lint & production build
+cd react-frontend && npx oxlint src && npm run build
 ```
 
-**Response:**
-
-```json
-{
-  "status": "completed",
-  "detected_error": "HTTP 500 Internal Server Error at /api/users/456",
-  "root_cause": "NullPointerException due to missing user validation...",
-  "suggested_fix": "--- a/api/users.py\n+++ b/api/users.py\n...",
-  "npu_stats": {
-    "latency_ms": 245.3,
-    "utilization_percent": 67.5
-  }
-}
-```
-
-## Sample Log Files
-
-The `examples/` directory contains sample log files for testing:
-
-- `sample_error.log` - Contains HTTP 500 errors
-- `sample_exception.log` - Contains Python exception stack traces
-- `sample_clean.log` - Clean logs with no errors
-- `sample_json.log` - JSON-formatted logs with errors
-
-## NPU Modes
-
-### Mock Mode (Default)
-
-For development without AMD Ryzen AI hardware:
-
-- Set `USE_MOCK_NPU=true` in `.env`
-- Simulates inference latency (100-500ms)
-- Returns plausible mock responses
-
-### Real NPU Mode
-
-For production with AMD Ryzen AI hardware:
-
-- Set `USE_MOCK_NPU=false` in `.env`
-- Set `NPU_MODEL_PATH` to your ONNX model location
-- Requires AMD Ryzen AI NPU hardware and drivers
-
-## Configuration
-
-Edit `.env` file to configure:
-
-```bash
-# NPU Settings
-NPU_MODEL_PATH=models/llama-3-8b-quantized.onnx
-USE_MOCK_NPU=true
-
-# API Settings
-API_HOST=0.0.0.0
-API_PORT=8000
-
-# Dashboard Settings
-DASHBOARD_PORT=8501
-
-# Logging
-LOG_LEVEL=INFO
-```
-
-## Project Structure
-
-```
-aegis-8645/
-├── backend/
-│   ├── agents/          # LangGraph workflow nodes
-│   │   ├── monitor.py   # Log monitoring
-│   │   ├── analyzer.py  # Error analysis
-│   │   ├── generator.py # Fix generation
-│   │   └── workflow.py  # LangGraph orchestration
-│   ├── api/             # FastAPI application
-│   │   ├── main.py      # API endpoints
-│   │   └── models.py    # Pydantic models
-│   ├── npu/             # NPU integration
-│   │   └── engine.py    # RyzenInferenceEngine
-│   └── state/           # State management
-│       └── graph_state.py
-├── frontend/
-│   └── dashboard.py     # Streamlit dashboard
-├── examples/            # Sample log files
-├── config.py            # Configuration management
-├── requirements.txt     # Python dependencies
-└── README.md
-```
-
-## Development
-
-### Running Tests
-
-```bash
-pytest
-```
-
-### Code Coverage
-
-```bash
-pytest --cov=backend --cov=frontend
-```
-
-## Troubleshooting
-
-### Backend API Not Starting
-
-- Check if port 8000 is already in use
-- Verify Python dependencies are installed
-- Check logs for error messages
-
-### Dashboard Cannot Connect to API
-
-- Ensure backend API is running on `http://localhost:8000`
-- Check firewall settings
-- Verify API_BASE_URL in dashboard.py
-
-### NPU Not Detected
-
-- Verify AMD Ryzen AI drivers are installed
-- Check ONNX Runtime installation
-- Use mock mode for development: `USE_MOCK_NPU=true`
+> **Windows OneDrive note:** Keeping `venv/` and `react-frontend/node_modules/` inside a OneDrive-synced folder can stall `pytest`/`vite build` due to Files On-Demand hydration. Prefer keeping your working clone outside OneDrive (e.g., `C:\dev\AMD-Aegis`) or mark it *"Always keep on this device"*.
 
 ## License
-
-[Your License Here]
-
-## Contributing
-
-[Contributing Guidelines Here]
-
-## Support
-
-For issues and questions, please open an issue on GitHub.
+MIT

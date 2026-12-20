@@ -1,0 +1,106 @@
+2026-02-28 10:00:00 INFO Application server starting on port 8080
+2026-02-28 10:00:01 INFO Database connection pool initialized (size: 50)
+2026-02-28 10:00:02 INFO Cache service connected: Redis at localhost:6379
+2026-02-28 10:00:03 INFO Message queue connected: RabbitMQ at localhost:5672
+2026-02-28 10:00:04 INFO Application ready to accept requests
+2026-02-28 10:00:05 INFO GET /api/health - 200 OK (2ms)
+2026-02-28 10:00:10 ERROR HTTP 500 Internal Server Error at /api/users/create
+2026-02-28 10:00:10 ERROR Database constraint violation: duplicate key value violates unique constraint "users_email_key"
+2026-02-28 10:00:10 ERROR DETAIL: Key (email)=(user@example.com) already exists
+2026-02-28 10:00:10 ERROR Traceback (most recent call last):
+2026-02-28 10:00:10 ERROR   File "api/users.py", line 156, in create_user
+2026-02-28 10:00:10 ERROR     db.session.add(new_user)
+2026-02-28 10:00:10 ERROR   File "sqlalchemy/orm/session.py", line 2345, in add
+2026-02-28 10:00:10 ERROR     self._save_or_update_state(state)
+2026-02-28 10:00:10 ERROR IntegrityError: duplicate key value violates unique constraint
+2026-02-28 10:00:15 WARNING High memory usage detected: 87% (6.9GB / 8GB)
+2026-02-28 10:00:20 ERROR HTTP 500 Internal Server Error at /api/orders/process
+2026-02-28 10:00:20 ERROR Payment gateway timeout after 30 seconds
+2026-02-28 10:00:20 ERROR Failed to process payment for order #12345
+2026-02-28 10:00:20 ERROR ConnectionTimeout: HTTPSConnectionPool(host='payment.gateway.com', port=443)
+2026-02-28 10:00:25 ERROR HTTP 503 Service Unavailable at /api/inventory/check
+2026-02-28 10:00:25 ERROR Inventory service not responding
+2026-02-28 10:00:25 ERROR Max retries exceeded with url: /inventory/items/SKU-789
+2026-02-28 10:00:30 CRITICAL Database connection pool exhausted
+2026-02-28 10:00:30 CRITICAL All 50 connections in use, cannot acquire new connection
+2026-02-28 10:00:30 CRITICAL Requests queued: 127
+2026-02-28 10:00:35 ERROR HTTP 500 Internal Server Error at /api/reports/generate
+2026-02-28 10:00:35 ERROR Memory allocation failed: Cannot allocate 2.5GB for report generation
+2026-02-28 10:00:35 ERROR MemoryError: Unable to allocate array with shape (1000000, 250)
+2026-02-28 10:00:40 ERROR HTTP 500 Internal Server Error at /api/auth/login
+2026-02-28 10:00:40 ERROR Redis connection failed: Connection refused
+2026-02-28 10:00:40 ERROR Cannot validate session token
+2026-02-28 10:00:40 ERROR ConnectionRefusedError: [Errno 111] Connection refused
+2026-02-28 10:00:45 ERROR HTTP 500 Internal Server Error at /api/files/upload
+2026-02-28 10:00:45 ERROR Disk space exhausted: No space left on device
+2026-02-28 10:00:45 ERROR Failed to write file: /uploads/document_2026.pdf
+2026-02-28 10:00:45 ERROR OSError: [Errno 28] No space left on device
+2026-02-28 10:00:50 ERROR HTTP 500 Internal Server Error at /api/search/query
+2026-02-28 10:00:50 ERROR Elasticsearch cluster unreachable
+2026-02-28 10:00:50 ERROR All nodes failed: [Node1: timeout, Node2: connection refused, Node3: timeout]
+2026-02-28 10:00:55 ERROR HTTP 500 Internal Server Error at /api/notifications/send
+2026-02-28 10:00:55 ERROR SMTP server error: 554 Message rejected: Email address is blacklisted
+2026-02-28 10:00:55 ERROR Failed to send notification to: admin@company.com
+2026-02-28 10:01:00 ERROR HTTP 500 Internal Server Error at /api/analytics/track
+2026-02-28 10:01:00 ERROR Kafka producer error: Message size too large
+2026-02-28 10:01:00 ERROR Message size: 15MB, Max allowed: 10MB
+2026-02-28 10:01:05 FATAL Application crash detected
+2026-02-28 10:01:05 FATAL Unhandled exception in main thread
+2026-02-28 10:01:05 FATAL Traceback (most recent call last):
+2026-02-28 10:01:05 FATAL   File "main.py", line 892, in run
+2026-02-28 10:01:05 FATAL     result = process_batch(items)
+2026-02-28 10:01:05 FATAL   File "processor.py", line 234, in process_batch
+2026-02-28 10:01:05 FATAL     return [transform(item) for item in items]
+2026-02-28 10:01:05 FATAL   File "processor.py", line 235, in <listcomp>
+2026-02-28 10:01:05 FATAL     return [transform(item) for item in items]
+2026-02-28 10:01:05 FATAL   File "transformer.py", line 67, in transform
+2026-02-28 10:01:05 FATAL     value = data['required_field']
+2026-02-28 10:01:05 FATAL KeyError: 'required_field'
+2026-02-28 10:01:10 ERROR HTTP 500 Internal Server Error at /api/export/csv
+2026-02-28 10:01:10 ERROR CSV generation failed: Invalid data format
+2026-02-28 10:01:10 ERROR Expected dict, got NoneType at row 15678
+2026-02-28 10:01:15 ERROR HTTP 500 Internal Server Error at /api/webhooks/receive
+2026-02-28 10:01:15 ERROR JSON decode error: Expecting value: line 1 column 1 (char 0)
+2026-02-28 10:01:15 ERROR Invalid webhook payload from: external-service.com
+2026-02-28 10:01:20 ERROR HTTP 500 Internal Server Error at /api/cache/invalidate
+2026-02-28 10:01:20 ERROR Memcached server timeout: Operation timed out after 5000ms
+2026-02-28 10:01:20 ERROR Cache invalidation failed for keys: user_*, session_*, product_*
+2026-02-28 10:01:25 ERROR HTTP 500 Internal Server Error at /api/images/resize
+2026-02-28 10:01:25 ERROR Image processing error: Unsupported image format
+2026-02-28 10:01:25 ERROR PIL.UnidentifiedImageError: cannot identify image file
+2026-02-28 10:01:30 ERROR HTTP 500 Internal Server Error at /api/backup/create
+2026-02-28 10:01:30 ERROR Backup failed: S3 bucket access denied
+2026-02-28 10:01:30 ERROR boto3.exceptions.S3UploadFailedError: Access Denied
+2026-02-28 10:01:35 ERROR HTTP 500 Internal Server Error at /api/scheduler/jobs
+2026-02-28 10:01:35 ERROR Celery worker not responding
+2026-02-28 10:01:35 ERROR No active workers found in cluster
+2026-02-28 10:01:40 ERROR HTTP 500 Internal Server Error at /api/ml/predict
+2026-02-28 10:01:40 ERROR Model inference failed: CUDA out of memory
+2026-02-28 10:01:40 ERROR Tried to allocate 4.5GB, available: 2.1GB
+2026-02-28 10:01:45 ERROR HTTP 500 Internal Server Error at /api/graph/query
+2026-02-28 10:01:45 ERROR Neo4j connection lost: Connection reset by peer
+2026-02-28 10:01:45 ERROR Failed to execute Cypher query
+2026-02-28 10:01:50 ERROR HTTP 500 Internal Server Error at /api/stream/data
+2026-02-28 10:01:50 ERROR WebSocket connection closed unexpectedly
+2026-02-28 10:01:50 ERROR Client disconnected during data transfer
+2026-02-28 10:01:55 ERROR HTTP 500 Internal Server Error at /api/validate/schema
+2026-02-28 10:01:55 ERROR JSON schema validation failed
+2026-02-28 10:01:55 ERROR ValidationError: 'email' is a required property
+2026-02-28 10:02:00 ERROR HTTP 500 Internal Server Error at /api/transactions/commit
+2026-02-28 10:02:00 ERROR Database deadlock detected
+2026-02-28 10:02:00 ERROR Transaction rolled back: Deadlock found when trying to get lock
+2026-02-28 10:02:05 ERROR HTTP 500 Internal Server Error at /api/config/update
+2026-02-28 10:02:05 ERROR Configuration file corrupted
+2026-02-28 10:02:05 ERROR YAML parse error: mapping values are not allowed here
+2026-02-28 10:02:10 ERROR HTTP 500 Internal Server Error at /api/metrics/collect
+2026-02-28 10:02:10 ERROR Prometheus scrape failed: Connection timeout
+2026-02-28 10:02:10 ERROR Unable to collect metrics from endpoint
+2026-02-28 10:02:15 ERROR HTTP 500 Internal Server Error at /api/logs/aggregate
+2026-02-28 10:02:15 ERROR Elasticsearch aggregation query failed
+2026-02-28 10:02:15 ERROR QueryParsingException: Failed to parse query
+2026-02-28 10:02:20 ERROR HTTP 500 Internal Server Error at /api/security/scan
+2026-02-28 10:02:20 ERROR Security scan timeout: Process killed after 300 seconds
+2026-02-28 10:02:20 ERROR Scan incomplete: 45% complete when terminated
+2026-02-28 10:02:25 CRITICAL System resources critically low
+2026-02-28 10:02:25 CRITICAL CPU: 98%, Memory: 95%, Disk I/O: 100%
+2026-02-28 10:02:25 CRITICAL Emergency shutdown initiated

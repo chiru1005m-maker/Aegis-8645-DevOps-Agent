@@ -10,6 +10,7 @@ import re
 from typing import List, Optional
 from pathlib import Path
 
+from backend.config import settings
 from backend.state.graph_state import GraphState
 
 logger = logging.getLogger(__name__)
@@ -84,21 +85,22 @@ def monitor_logs(state: GraphState) -> GraphState:
         raise
 
 
-def read_log_file(log_path: str) -> List[str]:
-    """Read log file and parse entries.
+def read_log_file(log_path: str, max_bytes: Optional[int] = None) -> List[str]:
+    """Read log file and parse entries with a safe max file-size limit.
     
-    Supports both plain text and JSON log formats. Each line is treated
-    as a separate log entry.
-    
-    Args:
-        log_path: Path to the log file
-        
-    Returns:
-        List of log entry strings
+    Supports plain text and JSON log formats. Uses UTF-8 with ``errors='replace'``
+    so Windows CP1252 or partially malformed logs do not crash ingestion.
     """
+    size_limit = max_bytes if max_bytes is not None else settings.max_log_file_bytes
+    file_size = Path(log_path).stat().st_size
+    if file_size > size_limit:
+        raise ValueError(
+            f"Log file exceeds maximum allowed size ({file_size} > {size_limit} bytes)"
+        )
+
     logs = []
-    
-    with open(log_path, 'r', encoding='utf-8') as f:
+
+    with open(log_path, 'r', encoding='utf-8', errors='replace') as f:
         for line in f:
             line = line.strip()
             if not line:  # Skip empty lines

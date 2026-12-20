@@ -21,9 +21,11 @@ class GraphState(TypedDict):
         npu_stats: Dictionary containing NPU performance metrics with keys:
                    - latency_ms: Inference latency in milliseconds (float)
                    - utilization_percent: NPU utilization percentage (float)
+        log_path: Path to the log file being monitored
     """
     logs: List[str]
     detected_error: str
     root_cause: str
     suggested_fix: str
     npu_stats: dict
+    log_path: str

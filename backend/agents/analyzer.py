@@ -6,7 +6,8 @@ to determine root causes of detected errors in the Aegis-8645 workflow.
 
 import logging
 from backend.state.graph_state import GraphState
-from backend.npu.engine import RyzenInferenceEngine
+from backend.config import settings
+from backend.npu.engine import get_shared_engine
 
 logger = logging.getLogger(__name__)
 
@@ -36,8 +37,11 @@ def analyze_error(state: GraphState) -> GraphState:
         # Construct analysis prompt
         prompt = construct_analysis_prompt(detected_error, state.get('logs', []))
         
-        # Initialize inference engine (uses mock mode by default)
-        engine = RyzenInferenceEngine(use_mock=True)
+        # Reuse shared inference engine (unified backend settings)
+        engine = get_shared_engine(
+            model_path=settings.model_path,
+            use_mock=settings.mock_mode
+        )
         
         # Run inference
         response, npu_stats = engine.run_inference(prompt)

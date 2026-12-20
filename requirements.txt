@@ -3,17 +3,26 @@
 # Backend Framework
 fastapi==0.109.0
 uvicorn[standard]==0.27.0
-pydantic==2.5.3
+pydantic>=2.7.0
+pydantic-settings>=2.0.0
 
 # Agent Orchestration
-langgraph==0.0.20
-langchain-core==0.1.16
+langgraph>=0.2.0
 
-# LLM Inference
-onnxruntime==1.16.3
+# Inference & Numerical
+# WARNING: Inside the AMD Ryzen AI Conda env (ryzen-ai-1.7.0), do NOT blindly
+# run `pip install -r requirements.txt` over `onnxruntime-vitisai`, as the CPU
+# PyPI `onnxruntime` wheel can overwrite the VitisAI-enabled wheel.
+# Install CPU onnxruntime only in non-NPU dev environments.
+onnxruntime>=1.16.3
+numpy>=1.24.0
+onnx>=1.15.0
 
-# Frontend Dashboard
-streamlit==1.30.0
+# System & Utilities
+psutil>=5.9.0
+python-dotenv==1.0.0
+huggingface_hub>=0.20.0
+requests>=2.31.0
 
 # Testing
 pytest==7.4.4
@@ -21,6 +30,3 @@ pytest-cov==4.1.0
 pytest-asyncio==0.23.3
 hypothesis==6.92.2
 httpx==0.26.0
-
-# Utilities
-python-dotenv==1.0.0
