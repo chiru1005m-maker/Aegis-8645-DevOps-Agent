@@ -1,4 +1,10 @@
-"""Verification script to test NPU hardware usage with strict handshake.
+"""ARCHIVED (legacy Phase 0 VitisAI handshake verification).
+
+This script targeted the legacy Phase 0 VitisAI execution-provider handshake
+prior to the Phase 2 pluggable provider engine (OllamaProvider /
+RyzenGenAIProvider / explicit MockProvider). Retained for historical reference.
+
+Verification script to test NPU hardware usage with strict handshake.
 
 This script runs inferences and verifies that:
 1. VitisAIExecutionProvider is active

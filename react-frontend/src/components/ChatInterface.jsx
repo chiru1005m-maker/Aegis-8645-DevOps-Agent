@@ -1,7 +1,47 @@
 import React, { useState, useRef, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { Send, Bot, User, Code, AlertTriangle, Loader2 } from 'lucide-react';
 import { askAgent } from '../services/api';
 import './ChatInterface.css';
+
+const extractCodeMeta = (children) => {
+  const child = React.Children.toArray(children)[0];
+  if (!React.isValidElement(child)) {
+    return { language: '', content: children };
+  }
+  const className = child.props?.className || '';
+  const match = /language-([^\s]+)/.exec(className);
+  return {
+    language: match ? match[1] : '',
+    content: child.props?.children ?? children,
+  };
+};
+
+const markdownComponents = {
+  pre({ children }) {
+    const { language, content } = extractCodeMeta(children);
+    return (
+      <div className="code-block-wrapper">
+        <div className="code-header">
+          <Code size={14} />
+          <span>Suggested Fix</span>
+          {language && <span className="code-lang">{language}</span>}
+        </div>
+        <pre className="code-block">
+          <code>{content}</code>
+        </pre>
+      </div>
+    );
+  },
+  code({ className, children, ...props }) {
+    return (
+      <code className={className ? className : 'inline-code'} {...props}>
+        {children}
+      </code>
+    );
+  },
+};
 
 const ChatInterface = () => {
   const [messages, setMessages] = useState([
@@ -84,7 +124,6 @@ const ChatInterface = () => {
     }
 
     const safeContent = typeof msg.content === 'string' ? msg.content : '';
-    const parts = safeContent.split(/(```[\s\S]*?```)/g);
     const latencyMs = msg.metrics?.inference_latency_ms;
     const providerLabel = msg.provider || (msg.simulated ? 'mock' : 'unknown');
     const modelLabel = msg.modelName || 'unspecified';
@@ -93,22 +132,14 @@ const ChatInterface = () => {
 
     return (
       <div className="msg-content-wrapper">
-        {parts.map((part, idx) => {
-          if (part.startsWith('```')) {
-            const code = part.replace(/```[\w]*\n/, '').replace(/```$/, '');
-            return (
-              <div key={idx} className="code-block-wrapper">
-                <div className="code-header">
-                  <Code size={14} /> Suggested Fix
-                </div>
-                <pre className="code-block">
-                  <code>{code}</code>
-                </pre>
-              </div>
-            );
-          }
-          return <div key={idx} className="msg-text">{part}</div>;
-        })}
+        <div className="msg-markdown">
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={markdownComponents}
+          >
+            {safeContent}
+          </ReactMarkdown>
+        </div>
 
         {msg.metrics && (
           <div className="inference-metrics">

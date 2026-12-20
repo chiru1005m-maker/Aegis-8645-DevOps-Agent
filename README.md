@@ -151,7 +151,6 @@ Official AMD `onnxruntime-genai` LLM execution does not target Hawk Point / Phoe
   # or for a larger reasoning model:
   ollama pull qwen3:8b
   ```
-  *(Note: `.env.example` and `backend/config.py` currently default `OLLAMA_MODEL` to `qwen2.5-coder:3b`; set `OLLAMA_MODEL` in `.env` to match whichever model you pull.)*
 
 ### Setup
 
@@ -193,7 +192,7 @@ start_frontend.bat
 | :--- | :--- | :--- |
 | `INFERENCE_PROVIDER` | `auto` | Provider selection: `auto`, `ollama`, `ryzen_genai`, or `mock` |
 | `MOCK_MODE` | `false` | Explicitly enable `MockProvider` (never auto-enabled on errors) |
-| `OLLAMA_MODEL` | `qwen2.5-coder:3b` | Ollama model tag (e.g. `llama3.2:3b` or `qwen3:8b`) |
+| `OLLAMA_MODEL` | `llama3.2:3b` | Ollama model tag (e.g. `llama3.2:3b` or `qwen3:8b`) |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Local Ollama daemon base URL |
 | `OLLAMA_NUM_CTX` | `4096` | Context window / KV-cache budget (minimum `512`) |
 | `ALLOWED_LOG_DIRS` | `["examples"]` | JSON list of allowlisted directories for `POST /start-monitoring` |

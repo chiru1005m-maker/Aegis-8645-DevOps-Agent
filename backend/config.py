@@ -57,7 +57,7 @@ class Settings(BaseSettings):
         description="Base URL for local Ollama daemon",
     )
     ollama_model: str = Field(
-        default="qwen2.5-coder:3b",
+        default="llama3.2:3b",
         description="Default Q4 Ollama model (sized for RTX 3050 6 GB VRAM)",
     )
     ollama_num_ctx: int = Field(
