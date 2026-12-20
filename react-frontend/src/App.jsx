@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import ChatInterface from './components/ChatInterface';
 import TelemetryDashboard from './components/TelemetryDashboard';
-import { Activity, ShieldAlert, Cpu } from 'lucide-react';
+import { ShieldAlert, Cpu, RefreshCw } from 'lucide-react';
 import { getHealth } from './services/api';
 import './App.css';
 
@@ -11,73 +11,161 @@ function App() {
     mode: null,
     provider: null,
     modelName: null,
+    simulated: false,
     npuAvailable: false,
   });
+  const [telemetryStatus, setTelemetryStatus] = useState({
+    state: 'connecting',
+    lastUpdated: null,
+  });
+  const [refreshSignal, setRefreshSignal] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const fetchHealth = useCallback(async () => {
+    try {
+      const data = await getHealth();
+      const mode = data?.mode || (data?.mock_mode ? 'mock' : 'hardware');
+      const simulated = Boolean(data?.simulated || data?.mock_mode || mode === 'mock');
+      setHealth({
+        state: 'online',
+        mode,
+        provider: data?.provider || null,
+        modelName: data?.model_name || null,
+        simulated,
+        npuAvailable: Boolean(data?.npu_available),
+      });
+    } catch {
+      setHealth({
+        state: 'offline',
+        mode: null,
+        provider: null,
+        modelName: null,
+        simulated: false,
+        npuAvailable: false,
+      });
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     let timeoutId;
 
-    const checkHealth = async () => {
-      try {
-        const data = await getHealth();
-        if (cancelled) return;
-        const mode = data?.mode || (data?.mock_mode ? 'mock' : 'hardware');
-        setHealth({
-          state: 'online',
-          mode,
-          provider: data?.provider || null,
-          modelName: data?.model_name || null,
-          npuAvailable: Boolean(data?.npu_available),
-        });
-      } catch {
-        if (cancelled) return;
-        setHealth({ state: 'offline', mode: null, provider: null, modelName: null, npuAvailable: false });
-      } finally {
-        if (!cancelled) {
-          timeoutId = setTimeout(checkHealth, 10000);
-        }
+    const poll = async () => {
+      await fetchHealth();
+      if (!cancelled) {
+        timeoutId = setTimeout(poll, 10000);
       }
     };
 
-    checkHealth();
+    poll();
     return () => {
       cancelled = true;
       clearTimeout(timeoutId);
     };
+  }, [fetchHealth]);
+
+  const handleTelemetryStatus = useCallback((status) => {
+    setTelemetryStatus(status);
   }, []);
 
-  const badgeLabel =
-    health.state === 'checking'
-      ? 'Checking backend...'
-      : health.state === 'offline'
-        ? 'Backend Offline'
-        : health.mode === 'mock'
-          ? 'Mock Mode (explicit)'
-          : health.mode === 'unavailable'
-            ? 'No Provider Ready'
-            : `${health.provider || 'hardware'}: ${health.modelName || 'ready'}`;
+  const handleManualRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    setRefreshSignal((n) => n + 1);
+    await fetchHealth();
+    setTimeout(() => setIsRefreshing(false), 350);
+  };
 
-  const dotStyle =
-    health.state === 'offline' || health.mode === 'unavailable'
-      ? { backgroundColor: '#ff4d4f' }
-      : health.mode === 'mock'
-        ? { backgroundColor: '#faad14' }
-        : undefined;
+  const isOffline = health.state === 'offline' || health.mode === 'unavailable';
+  const isSimulated = health.state === 'online' && health.simulated;
+  const isChecking = health.state === 'checking';
+
+  const badgeTone = isOffline
+    ? 'badge-danger'
+    : isSimulated
+      ? 'badge-warning'
+      : isChecking
+        ? 'badge-neutral'
+        : 'badge-success';
+
+  const badgeLabel = isChecking
+    ? 'Checking backend...'
+    : health.state === 'offline'
+      ? 'Backend Offline'
+      : health.mode === 'unavailable'
+        ? 'No Provider Ready'
+        : isSimulated
+          ? `${health.provider || 'mock'}: ${health.modelName || 'simulated'} (simulated)`
+          : `${health.provider || 'hardware'}: ${health.modelName || 'ready'}`;
+
+  const telemetryTone =
+    telemetryStatus.state === 'live'
+      ? 'live-dot-ok'
+      : telemetryStatus.state === 'error'
+        ? 'live-dot-err'
+        : 'live-dot-wait';
+
+  const telemetryLabel =
+    telemetryStatus.state === 'live'
+      ? 'Live'
+      : telemetryStatus.state === 'error'
+        ? 'Stale'
+        : 'Polling';
+
+  const formattedUpdated = telemetryStatus.lastUpdated
+    ? telemetryStatus.lastUpdated.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+    : null;
+
+  const activeModelLabel = health.modelName || health.provider || 'local model';
 
   return (
     <div className="app-container">
-      {/* Header */}
+      {/* Top Bar */}
       <header className="app-header glass-panel">
         <div className="logo-container">
-          <ShieldAlert className="logo-icon" size={28} />
-          <h1 className="logo-text">Aegis-8645 <span>DevOps</span></h1>
-        </div>
-        <div className="header-status">
-          <div className={`status-badge ${health.state === 'online' ? 'pulse' : ''}`}>
-            <span className="status-dot" style={dotStyle}></span>
-            {badgeLabel}
+          <div className="logo-mark">
+            <ShieldAlert className="logo-icon" size={22} />
           </div>
+          <h1 className="logo-text">
+            Aegis-8645 <span>DevOps</span>
+          </h1>
+        </div>
+
+        <div className="header-status">
+          <div className={`status-badge ${badgeTone}`} title="Active inference provider and model">
+            <span className="status-dot"></span>
+            <span className="status-label">{badgeLabel}</span>
+          </div>
+
+          <div
+            className="telemetry-pill"
+            title={
+              formattedUpdated
+                ? `Last telemetry update: ${formattedUpdated}`
+                : 'Waiting for telemetry response'
+            }
+          >
+            <span className={`live-dot ${telemetryTone}`}></span>
+            <span className="telemetry-pill-text">{telemetryLabel}</span>
+            {formattedUpdated && (
+              <span className="telemetry-pill-time tabular-nums">{formattedUpdated}</span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="refresh-btn"
+            onClick={handleManualRefresh}
+            disabled={isRefreshing}
+            title="Refresh health & telemetry"
+            aria-label="Refresh health and telemetry"
+          >
+            <RefreshCw size={15} className={isRefreshing ? 'spin-icon' : ''} />
+          </button>
         </div>
       </header>
 
@@ -85,20 +173,25 @@ function App() {
       <main className="app-main">
         {/* Left Column: AI Agent Interface */}
         <section className="agent-section glass-panel animate-fade-in">
-          <div className="section-header">
-            <Activity size={20} className="text-accent" />
-            <h2>Root Cause Analyzer</h2>
-          </div>
-          <ChatInterface />
+          <ChatInterface activeModel={activeModelLabel} />
         </section>
 
         {/* Right Column: Telemetry & Hardware Stats */}
-        <section className="telemetry-section glass-panel animate-fade-in" style={{ animationDelay: '0.1s' }}>
+        <section
+          className="telemetry-section glass-panel animate-fade-in"
+          style={{ animationDelay: '0.08s' }}
+        >
           <div className="section-header">
-            <Cpu size={20} className="text-accent" />
-            <h2>NPU Telemetry</h2>
+            <div className="section-title-group">
+              <Cpu size={19} className="text-accent" />
+              <h2>System &amp; NPU Telemetry</h2>
+            </div>
+            <span className="section-meta tabular-nums">2s poll</span>
           </div>
-          <TelemetryDashboard />
+          <TelemetryDashboard
+            onStatusChange={handleTelemetryStatus}
+            refreshSignal={refreshSignal}
+          />
         </section>
       </main>
     </div>

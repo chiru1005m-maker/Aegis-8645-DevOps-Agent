@@ -1,10 +1,10 @@
 .app-container {
   max-width: 1600px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 20px 24px 28px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
   min-height: 100vh;
 }
 
@@ -12,14 +12,29 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 32px;
+  gap: 16px;
+  padding: 14px 24px;
   border-radius: var(--radius-md);
+  flex-wrap: wrap;
 }
 
 .logo-container {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+}
+
+.logo-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(138, 43, 226, 0.16);
+  border: 1px solid rgba(138, 43, 226, 0.35);
+  flex-shrink: 0;
 }
 
 .logo-icon {
@@ -28,76 +43,263 @@
 }
 
 .logo-text {
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   font-weight: 700;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.4px;
+  white-space: nowrap;
 }
 
 .logo-text span {
   color: var(--accent-secondary);
-  font-weight: 300;
+  font-weight: 400;
+}
+
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .status-badge {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(0, 255, 157, 0.1);
-  color: var(--success);
-  padding: 6px 16px;
-  border-radius: 20px;
-  font-size: 0.85rem;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
   font-weight: 600;
-  border: 1px solid rgba(0, 255, 157, 0.2);
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .status-dot {
   width: 8px;
   height: 8px;
-  background-color: var(--success);
   border-radius: 50%;
-  box-shadow: 0 0 10px var(--success);
+  flex-shrink: 0;
+}
+
+.badge-success {
+  background: rgba(0, 255, 157, 0.1);
+  color: var(--success);
+  border-color: rgba(0, 255, 157, 0.24);
+}
+.badge-success .status-dot {
+  background-color: var(--success);
+  box-shadow: 0 0 8px var(--success);
+}
+
+.badge-warning {
+  background: rgba(255, 184, 0, 0.12);
+  color: var(--warning);
+  border-color: rgba(255, 184, 0, 0.3);
+}
+.badge-warning .status-dot {
+  background-color: var(--warning);
+  box-shadow: 0 0 8px var(--warning);
+}
+
+.badge-danger {
+  background: rgba(255, 51, 102, 0.12);
+  color: var(--danger);
+  border-color: rgba(255, 51, 102, 0.3);
+}
+.badge-danger .status-dot {
+  background-color: var(--danger);
+  box-shadow: 0 0 8px var(--danger);
+}
+
+.badge-neutral {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  border-color: var(--border-color);
+}
+.badge-neutral .status-dot {
+  background-color: var(--text-secondary);
+}
+
+.telemetry-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-color);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.telemetry-pill-text {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.telemetry-pill-time {
+  padding-left: 8px;
+  border-left: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.live-dot-ok {
+  background: var(--success);
+  box-shadow: 0 0 0 0 rgba(0, 255, 157, 0.55);
+  animation: live-pulse 2s ease-out infinite;
+}
+
+.live-dot-wait {
+  background: var(--warning);
+  opacity: 0.85;
+}
+
+.live-dot-err {
+  background: var(--danger);
+}
+
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(0, 255, 157, 0.55); }
+  70% { box-shadow: 0 0 0 6px rgba(0, 255, 157, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 255, 157, 0); }
+}
+
+.refresh-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  flex-shrink: 0;
+}
+
+.refresh-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: rgba(138, 43, 226, 0.45);
+  background: rgba(138, 43, 226, 0.14);
+}
+
+.refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+
+.spin-icon {
+  animation: spin-slow 0.7s linear infinite;
 }
 
 .app-main {
   display: grid;
-  grid-template-columns: 3fr 2fr;
-  gap: 24px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px;
   flex: 1;
-  min-height: 0; /* Important for scrollable children */
+  min-height: 0;
+  align-items: stretch;
 }
 
 .section-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  padding: 20px 24px;
+  padding: 16px 22px;
   border-bottom: 1px solid var(--border-color);
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(0, 0, 0, 0.22);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  flex-shrink: 0;
+}
+
+.section-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .section-header h2 {
-  font-size: 1.2rem;
+  font-size: 1.08rem;
   font-weight: 600;
   color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.section-meta {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
 }
 
 .text-accent {
   color: var(--accent-primary);
 }
 
-.agent-section, .telemetry-section {
+.agent-section,
+.telemetry-section {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
 }
 
 /* Responsive */
 @media (max-width: 1024px) {
-  .app-main {
-    grid-template-columns: 1fr;
-  }
   .app-container {
-    height: auto;
+    padding: 14px;
+    gap: 16px;
+  }
+
+  .app-header {
+    padding: 12px 16px;
+  }
+
+  .header-status {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .app-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .logo-text {
+    font-size: 1.15rem;
+  }
+
+  .status-badge,
+  .telemetry-pill {
+    font-size: 0.76rem;
+    padding: 5px 10px;
+  }
+
+  .telemetry-pill-time {
+    display: none;
   }
 }
